@@ -142,9 +142,18 @@ with st.sidebar:
         th_mod = st.slider("Moderate Match Threshold (%)", min_value=30, max_value=60, value=50, step=5)
 
     with st.expander("🔑 **API Keys (Optional)**", expanded=False):
-        fda_key = st.text_input("openFDA API Key", value=os.environ.get("FDA_API_KEY", ""), type="password",
+        default_fda_key = os.environ.get("FDA_API_KEY", "")
+        default_gemini_key = os.environ.get("GEMINI_API_KEY", "") or os.environ.get("GOOGLE_API_KEY", "")
+        try:
+            if hasattr(st, "secrets"):
+                default_fda_key = default_fda_key or st.secrets.get("FDA_API_KEY", "")
+                default_gemini_key = default_gemini_key or st.secrets.get("GEMINI_API_KEY", "") or st.secrets.get("GOOGLE_API_KEY", "")
+        except Exception:
+            pass
+
+        fda_key = st.text_input("openFDA API Key", value=default_fda_key, type="password",
                                 help="Free key at open.fda.gov raises limit from 1,000 to 120,000 req/day.")
-        gemini_key = st.text_input("Gemini API Key", value=os.environ.get("GEMINI_API_KEY", ""), type="password",
+        gemini_key = st.text_input("Gemini API Key", value=default_gemini_key, type="password",
                                    help="Enables AI narrative Section 12 SE comparison and gap analysis.")
 
     st.markdown("---")
@@ -180,41 +189,6 @@ st.markdown(
 )
 
 # -----------------------------------------------------------------------------
-# DEMO PRESET BUTTONS
-# -----------------------------------------------------------------------------
-col_demo1, col_demo2, col_demo3 = st.columns([1, 1, 3])
-
-if "device_name_val" not in st.session_state:
-    st.session_state.device_name_val = ""
-if "intended_use_val" not in st.session_state:
-    st.session_state.intended_use_val = ""
-if "technology_val" not in st.session_state:
-    st.session_state.technology_val = ""
-if "procode_val" not in st.session_state:
-    st.session_state.procode_val = ""
-
-with col_demo1:
-    if st.button("⚡ Demo: AI ECG Monitor", use_container_width=True):
-        st.session_state.device_name_val = "Electrocardiograph Software for Arrhythmia Detection"
-        st.session_state.intended_use_val = "Detects and classifies atrial fibrillation and other cardiac arrhythmias from single-lead ECG signals recorded by ambulatory patch sensors in adult patients."
-        st.session_state.technology_val = "Microcontroller, photoplethysmography and lead-I electrode sensors, cloud-based machine learning classification neural network, Bluetooth Low Energy (BLE)."
-        st.session_state.procode_val = ""
-
-with col_demo2:
-    if st.button("⚡ Demo: Laparoscopic Trocar", use_container_width=True):
-        st.session_state.device_name_val = "Laparoscopic Trocar and Cannula"
-        st.session_state.intended_use_val = "Establish a port of entry for endoscopic instruments during minimally invasive abdominal surgery."
-        st.session_state.technology_val = "Radiolucent polycarbonate sleeve, bladeless optical dilating tip, silicone duckbill valve, sterile single-use."
-        st.session_state.procode_val = ""
-
-with col_demo3:
-    if st.button("🔄 Clear Form"):
-        st.session_state.device_name_val = ""
-        st.session_state.intended_use_val = ""
-        st.session_state.technology_val = ""
-        st.session_state.procode_val = ""
-
-# -----------------------------------------------------------------------------
 # DEVICE SPECIFICATION FORM
 # -----------------------------------------------------------------------------
 with st.form("predicate_search_form"):
@@ -222,27 +196,23 @@ with st.form("predicate_search_form"):
     with col1:
         device_name = st.text_input(
             "Proposed Medical Device Name *",
-            value=st.session_state.device_name_val,
             placeholder="e.g., Continuous Glucose Monitor with Predictive Alerts"
         )
     with col2:
         procode_input = st.text_input(
             "FDA Product Code (Optional)",
-            value=st.session_state.procode_val,
             placeholder="e.g., OTJ, MWJ, DPS",
             help="Leave blank to auto-detect from the FDA Classification database."
         )
 
     intended_use = st.text_area(
         "Intended Use / Indications for Use (IFU) *",
-        value=st.session_state.intended_use_val,
         placeholder="Describe the clinical condition, patient population, anatomical site, and diagnostic/therapeutic purpose...",
         height=90
     )
 
     technology = st.text_area(
         "Key Technological Characteristics & Mechanism of Action *",
-        value=st.session_state.technology_val,
         placeholder="Detail operating principles, patient-contacting materials, dimensions, sterilization method, software/AI, energy sources...",
         height=90
     )
